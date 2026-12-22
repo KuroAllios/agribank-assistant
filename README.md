@@ -29,8 +29,41 @@ The app detects the models a server offers (LM Studio also reports which are loa
 remote servers must be chosen explicitly. With an external model, questions and the matching
 document passages leave the PC; the app shows a reminder not to use it for confidential data.
 
-Suggested local setup (e.g. a 12–16 GB GPU): Qwen3.5-9B Q4_K_M for chat and Qwen3-Embedding-0.6B
-for embeddings, in LM Studio with its server started (port 1234).
+## Requirements
+
+The app itself, without models:
+
+| | Minimum | Recommended |
+| --- | --- | --- |
+| OS | Windows 10 64-bit (1809+) or 11 | Windows 11 |
+| CPU | 4 cores | 8 cores |
+| RAM | 8 GB | 16 GB |
+| Disk | 2 GB app, 3 GB with the Docling add-on, plus documents | SSD |
+
+The Docling add-on reads documents on the CPU and uses 2–4 GB of RAM while converting; a 42-page
+PDF with screenshots takes about 1–2 minutes. On weak PCs, run Docling on one stronger machine
+for the whole branch (Settings → Đọc tài liệu).
+
+Models run in LM Studio or Ollama, on the same PC or a shared machine, and need memory on top
+of the app.
+
+## Suggested models
+
+| PC | Chat | Embeddings | Notes |
+| --- | --- | --- | --- |
+| No GPU, 8–16 GB RAM | External: OpenRouter or a ChatGPT account | Qwen3-Embedding-0.6B (CPU is fine) | Local chat on CPU is too slow. Questions and matching passages leave the PC (Quy chế 3896). |
+| GPU 6–8 GB VRAM, 16 GB RAM | Qwen3.5-4B Q4_K_M (~3 GB) | Qwen3-Embedding-0.6B | Good for short, direct questions. Phrase questions clearly ("Hướng dẫn…"): small models sometimes pick a form instead of the manual. |
+| GPU 12–16 GB VRAM | Qwen3.5-9B Q4_K_M (~6 GB) | Qwen3-Embedding-0.6B | Recommended for most branches. |
+| GPU 24 GB VRAM, 32 GB RAM | Gemma 4 26B A4B or Qwen3.5-27B, Q4_K_M (~16–17 GB) | Qwen3-Embedding-4B | Best answers for long procedures; can serve the whole branch from one machine. |
+
+- Context length: at least 16k tokens in LM Studio; answers send up to 8 passages plus the
+  conversation.
+- Thinking is turned off by the app on LM Studio; thinking models otherwise answer slowly or not
+  at all.
+- Choose the embedding model once: changing it means re-indexing every document (Settings →
+  Chỉ mục tìm kiếm does it in one click).
+- Names: in LM Studio, search for the model name above; in Ollama, `qwen3.5:9b`,
+  `qwen3-embedding:0.6b`, and so on.
 
 ## Two installers
 
