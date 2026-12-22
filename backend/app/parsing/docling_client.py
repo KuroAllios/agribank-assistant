@@ -4,6 +4,7 @@ Uses the async API (submit, poll, fetch) so long manuals don't hit HTTP timeouts
 """
 
 import asyncio
+import json
 import time
 from pathlib import Path
 
@@ -43,20 +44,29 @@ def _options(do_ocr: bool) -> dict:
     }
 
 
-async def convert(path: Path, filename: str, *, do_ocr: bool = False) -> dict:
-    """Return the DoclingDocument JSON for one file."""
+async def convert(
+    path: Path, filename: str, *, do_ocr: bool = False, vlm: dict | None = None
+) -> dict:
+    """Return the DoclingDocument JSON for one file. `vlm` (url, params, ...) selects Docling's
+    VLM pipeline: each page is read by that vision model (dots.ocr), much slower."""
     s = get_settings()
     if not s.docling_url:
         raise DoclingError("Chưa cài Agribank Docling.")
     base = s.docling_url.rstrip("/")
     headers = {"X-Api-Key": s.docling_api_key} if s.docling_api_key else {}
-    deadline = time.monotonic() + s.docling_timeout_s
+    data = _options(do_ocr)
+    if vlm:
+        data |= {"pipeline": "vlm", "vlm_pipeline_model_api": json.dumps(vlm)}
+    # A VLM reads about a page every 20-60 s: allow long scans.
+    deadline = time.monotonic() + (
+        max(s.docling_timeout_s, 6 * 3600) if vlm else s.docling_timeout_s
+    )
     async with httpx.AsyncClient(timeout=120, headers=headers) as client:
         with path.open("rb") as f:
             resp = await client.post(
                 f"{base}/v1/convert/file/async",
                 files={"files": (filename, f)},
-                data=_options(do_ocr),
+                data=data,
             )
         if resp.status_code >= 400:
             raise DoclingError(f"docling-serve rejected {filename}: {resp.status_code} {resp.text}")

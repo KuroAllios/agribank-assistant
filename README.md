@@ -64,6 +64,31 @@ of the app.
   Chỉ mục tìm kiếm does it in one click).
 - Names: in LM Studio, search for the model name above; in Ollama, `qwen3.5:9b`,
   `qwen3-embedding:0.6b`, and so on.
+- Scanned documents (optional): dots.ocr (3B, about 2–4 GB depending on quantization) in
+  LM Studio, used only for uploads marked "Tài liệu scan". It reads each page as an image:
+  roughly 10–60 s a page. It shares the GPU with the chat model; LM Studio loads it on first use.
+
+## Install
+
+1. Install [LM Studio](https://lmstudio.ai) (or Ollama). Download the models for your PC from
+   the table above. In LM Studio's Developer tab, start the server (port 1234) and set the
+   context length to 16k or more.
+2. Download both installers from
+   [Releases](https://github.com/KuroAllios/agribank-assistant/releases/latest).
+3. Run `Agribank.Assistant_x.y.z_x64-setup.exe` and choose a folder. The installers are not
+   code-signed: if Windows shows "Windows protected your PC", choose **More info → Run anyway**.
+4. Run `Agribank.Docling_x.y.z_x64-setup.exe` to read documents on this PC. Skip it if another
+   machine in the branch runs Docling (see below).
+5. Open Agribank Assistant → **Cài đặt**:
+   - **Hỏi đáp**: choose the server (LM Studio preset) and the chat model.
+   - **Embedding**: the embedding model (same server, or a separate one).
+   - **Đọc tài liệu**: for scans, VLM model `dots.ocr`.
+6. Create a collection under **Tài liệu** and upload documents. Tick **Tài liệu scan** for
+   scanned PDFs and images.
+
+To upgrade, close the app and run the new installer into the same folder; data is kept. When
+something goes wrong, **Cài đặt → Nhật ký → Tải nhật ký** saves the logs (keys removed) to send
+to support.
 
 ## Two installers
 

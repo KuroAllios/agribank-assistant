@@ -27,6 +27,9 @@ RULE_MAX_THICKNESS = 12
 RULE_MIN_ASPECT = 15
 
 
+_BULLET = re.compile(r"^[-*•]\s+")
+
+
 def is_decorative_rule(size: tuple[int, int]) -> bool:
     w, h = size
     thin, long = min(w, h), max(w, h)
@@ -156,5 +159,11 @@ def to_blocks(doc: DoclingDocument) -> list[Block]:
             if not text:
                 continue
             kind = "caption" if item.label == DocItemLabel.CAPTION else "text"
+            # VLM readers (dots.ocr) return bullet lines as text starting with "- ".
+            if kind == "text" and (m := _BULLET.match(text)):
+                blocks.append(
+                    Block("list", text[m.end() :], page, bbox, marker="-", label="list_item")
+                )
+                continue
             blocks.append(Block(kind, text, page, bbox, bold=_bold(item), label=item.label.value))
     return blocks

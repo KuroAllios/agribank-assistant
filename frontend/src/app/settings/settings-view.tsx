@@ -418,10 +418,10 @@ export function SettingsView() {
                       {/127\.0\.0\.1|localhost/.test(data.parsing.docling_url)
                         ? "Đang chạy trên máy này"
                         : `Đang chạy tại ${data.parsing.docling_url}`}
-                      {" · OCR: "}
+                      {" · Scan: "}
                       {data.parsing.ocr === "docling"
-                        ? "Docling"
-                        : `dots.ocr (${data.parsing.ocr})`}
+                        ? "OCR của Docling"
+                        : `VLM ${data.parsing.ocr}`}
                     </span>
                   ) : (
                     <>
@@ -456,6 +456,29 @@ export function SettingsView() {
                     />
                   </Field>
                 </div>
+                <div className="grid grid-cols-[200px_1fr] gap-3">
+                  <Field label="Mô hình VLM cho scan" htmlFor="s-ocr-model">
+                    <TextInput
+                      id="s-ocr-model"
+                      placeholder="dots.ocr"
+                      value={cfg.ocr_model}
+                      onChange={set("ocr_model")}
+                    />
+                  </Field>
+                  <Field label="Máy chủ VLM" htmlFor="s-ocr-url">
+                    <TextInput
+                      id="s-ocr-url"
+                      placeholder="Để trống: dùng máy chủ hỏi đáp trên máy này"
+                      value={cfg.ocr_base_url}
+                      onChange={set("ocr_base_url")}
+                    />
+                  </Field>
+                </div>
+                <p className="-mt-2 text-[12px] text-ink-3">
+                  Dùng khi tải lên với &quot;Tài liệu scan&quot;. Docling gọi
+                  máy chủ này, nên địa chỉ phải truy cập được từ máy chạy
+                  Docling.
+                </p>
                 <div className="flex justify-end">
                   <Button
                     type="submit"

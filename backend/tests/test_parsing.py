@@ -94,3 +94,19 @@ def test_inline_icon_joins_previous_text():
     blocks = [Block("list", "Bấm nút", marker="1."), Block("picture", picture=icon)]
     md, _ = markdown.render(blocks)
     assert md.strip() == "1. Bấm nút ![icon](picture:p1)"
+
+
+def test_bullet_text_from_a_vlm_becomes_a_list_item():
+    from docling_core.types.doc import DoclingDocument
+
+    from app.parsing.from_docling import to_blocks
+
+    doc = DoclingDocument(name="scan")
+    doc.add_text(label="text", text="- Vào mục Tạo văn bản > Văn bản đi")
+    doc.add_text(label="text", text="1. Yêu cầu chuẩn bị")
+    blocks = to_blocks(doc)
+    assert [(b.kind, b.text, b.marker) for b in blocks] == [
+        ("list", "Vào mục Tạo văn bản > Văn bản đi", "-"),
+        ("text", "1. Yêu cầu chuẩn bị", ""),
+    ]
+    assert markdown.render(blocks)[0].count("\\-") == 0

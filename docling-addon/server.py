@@ -1,6 +1,9 @@
 """Agribank Docling: Docling on CPU behind the part of docling-serve's API that the app uses.
 
-    POST /v1/convert/file/async   one file; form fields do_ocr ("true"/"false")
+    POST /v1/convert/file/async   one file; form fields do_ocr ("true"/"false"), and for scans
+                                  pipeline=vlm with vlm_pipeline_model_api (JSON: url, params,
+                                  timeout; as in docling-serve): pages are read by a vision model
+                                  on an OpenAI-compatible server, dots.ocr by default
     GET  /v1/status/poll/{id}     ?wait=seconds
     GET  /v1/result/{id}          {"document": {"json_content": DoclingDocument}}
     GET  /health
@@ -16,6 +19,7 @@ the first document (a few seconds, about 0.5 GB) and stay loaded.
 import argparse
 import asyncio
 import hmac
+import json
 import logging
 import os
 import shutil
@@ -63,13 +67,47 @@ def _converter(do_ocr: bool):
     )
 
 
-def _run(task_id: str, path: Path, do_ocr: bool) -> None:
+@lru_cache(maxsize=4)
+def _vlm_converter(api_json: str):
+    """Docling's VLM pipeline: each page image goes to the model server; dots.ocr's layout
+    output (cells with boxes, tables as HTML, pictures) becomes a DoclingDocument."""
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import VlmPipelineOptions
+    from docling.datamodel.pipeline_options_vlm_model import ApiVlmOptions, ResponseFormat
+    from docling.datamodel.stage_model_specs import DOTS_LAYOUT_PROMPT
+    from docling.document_converter import DocumentConverter, ImageFormatOption, PdfFormatOption
+    from docling.pipeline.vlm_pipeline import VlmPipeline
+
+    api = json.loads(api_json)
+    vlm = ApiVlmOptions(
+        url=api["url"],
+        params=api.get("params") or {"model": "dots.ocr"},
+        headers=api.get("headers") or {},
+        timeout=float(api.get("timeout") or 600),
+        prompt=api.get("prompt") or DOTS_LAYOUT_PROMPT,
+        response_format=ResponseFormat(api.get("response_format") or "dots_json"),
+        scale=2.0,
+    )
+    opts = VlmPipelineOptions(
+        vlm_options=vlm, enable_remote_services=True, generate_page_images=True
+    )
+    opts.generate_picture_images = True
+    return DocumentConverter(
+        format_options={
+            InputFormat.PDF: PdfFormatOption(pipeline_cls=VlmPipeline, pipeline_options=opts),
+            InputFormat.IMAGE: ImageFormatOption(pipeline_cls=VlmPipeline, pipeline_options=opts),
+        }
+    )
+
+
+def _run(task_id: str, path: Path, do_ocr: bool, vlm_api: str) -> None:
     task = _tasks[task_id]
     try:
         with _lock:
             task["status"] = "started"
             t = time.monotonic()
-            doc = _converter(do_ocr).convert(path, raises_on_error=True).document
+            conv = _vlm_converter(vlm_api) if vlm_api else _converter(do_ocr)
+            doc = conv.convert(path, raises_on_error=True).document
         task.update(status="success", doc=doc.export_to_dict(), took=time.monotonic() - t)
         log.info("%s: %d pages in %.1fs", path.name, len(doc.pages), task["took"])
     except Exception as exc:
@@ -87,8 +125,22 @@ def _sweep() -> None:
 
 
 @app.post("/v1/convert/file/async", dependencies=[Depends(check_key)])
-async def convert(files: list[UploadFile], do_ocr: str = Form("false")):
+async def convert(
+    files: list[UploadFile],
+    do_ocr: str = Form("false"),
+    pipeline: str = Form("standard"),
+    vlm_pipeline_model_api: str = Form(""),
+):
     _sweep()
+    vlm_api = ""
+    if pipeline == "vlm":
+        try:
+            api = json.loads(vlm_pipeline_model_api or "{}")
+        except json.JSONDecodeError as exc:
+            raise HTTPException(422, "vlm_pipeline_model_api is not JSON") from exc
+        if not str(api.get("url", "")).startswith(("http://", "https://")):
+            raise HTTPException(422, "vlm_pipeline_model_api needs a url")
+        vlm_api = json.dumps(api, sort_keys=True)
     upload = files[0]
     name = Path(upload.filename or "file").name
     tmp = Path(tempfile.mkdtemp(prefix="docling-")) / name
@@ -102,7 +154,9 @@ async def convert(files: list[UploadFile], do_ocr: str = Form("false")):
             f.write(chunk)
     task_id = uuid.uuid4().hex
     _tasks[task_id] = {"status": "pending", "name": name}
-    threading.Thread(target=_run, args=(task_id, tmp, do_ocr == "true"), daemon=True).start()
+    threading.Thread(
+        target=_run, args=(task_id, tmp, do_ocr == "true", vlm_api), daemon=True
+    ).start()
     return {"task_id": task_id, "task_type": "convert", "task_status": "pending"}
 
 

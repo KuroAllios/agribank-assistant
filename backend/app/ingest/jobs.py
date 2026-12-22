@@ -88,7 +88,9 @@ async def parse(session: AsyncSession, document_id: uuid.UUID) -> None:
     await session.commit()
 
     try:
-        result = await pipeline.parse_file(Path(doc.meta["path"]), doc.filename)
+        result = await pipeline.parse_file(
+            Path(doc.meta["path"]), doc.filename, scan=bool(doc.meta.get("scan"))
+        )
     except Exception as exc:  # noqa: BLE001 - any failure is shown on the document
         log.exception("parse failed for %s", doc.filename)
         doc.status, doc.error = "failed", f"{type(exc).__name__}: {exc}"

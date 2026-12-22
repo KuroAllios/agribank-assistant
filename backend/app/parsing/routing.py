@@ -1,4 +1,4 @@
-"""Pick the reader for a PDF: Docling when it has a usable text layer, dots.ocr otherwise."""
+"""Pick the reader for a PDF: Docling when it has a usable text layer, else OCR."""
 
 import re
 from pathlib import Path

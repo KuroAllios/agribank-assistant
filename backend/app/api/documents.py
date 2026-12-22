@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pypdfium2 as pdfium
-from fastapi import APIRouter, Depends, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
@@ -115,6 +115,7 @@ async def list_documents(
 async def upload_documents(
     collection_id: uuid.UUID,
     files: list[UploadFile],
+    scan: bool = Form(False),
     principal: Principal = Depends(get_principal),
     session: AsyncSession = Depends(get_session),
 ):
@@ -150,7 +151,7 @@ async def upload_documents(
                 digest.update(chunk)
                 f.write(chunk)
         doc.sha256, doc.size_bytes = digest.hexdigest(), size
-        doc.meta = {"path": str(dest)}
+        doc.meta = {"path": str(dest), "scan": scan}
         session.add(doc)
         await jobs.enqueue(session, "parse", document_id=doc.id)
         created.append(doc)

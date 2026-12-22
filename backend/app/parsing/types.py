@@ -1,6 +1,6 @@
 """Reader-independent representation of a parsed document.
 
-Readers (Docling, dots.ocr) produce Blocks in reading order. Structure rules fix headings,
+Readers (Docling) produce Blocks in reading order. Structure rules fix headings,
 checks add warnings, and ``markdown.render`` turns the blocks into the reviewable draft.
 """
 

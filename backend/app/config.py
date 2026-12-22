@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     docling_url: str = ""
     docling_api_key: str = ""
     docling_timeout_s: int = 1800
-    # dots.ocr model name on the LLM server (or OCR_BASE_URL) for scans; empty: Docling's OCR.
+    # Scans uploaded with "Tài liệu scan": Docling's VLM pipeline with this model (dots.ocr) on
+    # OCR_BASE_URL, or on the chat server when it runs on this PC.
     ocr_model: str = ""
     ocr_base_url: str = ""
     ocr_dpi: int = 200

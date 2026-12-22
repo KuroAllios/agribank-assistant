@@ -41,6 +41,7 @@ export function CollectionView() {
   const [actionError, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [scan, setScan] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const error = actionError ?? collectionError ?? docsError;
 
@@ -55,6 +56,7 @@ export function CollectionView() {
     try {
       const form = new FormData();
       for (const f of Array.from(files)) form.append("files", f);
+      if (scan) form.append("scan", "true");
       const res = await fetch(`${API}/collections/${id}/documents`, {
         method: "POST",
         body: form,
@@ -133,6 +135,15 @@ export function CollectionView() {
                 hidden
                 onChange={(e) => e.target.files && upload(e.target.files)}
               />
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-2 select-none">
+                <input
+                  type="checkbox"
+                  checked={scan}
+                  onChange={(e) => setScan(e.target.checked)}
+                  className="h-4 w-4 accent-brand-600"
+                />
+                Tài liệu scan
+              </label>
               <Button
                 variant="primary"
                 busy={uploading}
@@ -146,6 +157,12 @@ export function CollectionView() {
       />
       <div className="space-y-4 p-6">
         <ErrorNote error={error} />
+        {scan && collection?.can_manage && (
+          <p className="rounded-lg border border-line bg-canvas px-3.5 py-2.5 text-[12.5px] text-ink-2">
+            Tài liệu scan được đọc từng trang bằng mô hình VLM (dots.ocr, chọn
+            trong Cài đặt), có thể mất vài phút.
+          </p>
+        )}
         {dragging && collection?.can_manage && (
           <div className="rounded-lg border-2 border-dashed border-brand-500 bg-brand-50 p-8 text-center text-sm text-brand-700">
             Thả tệp để tải lên

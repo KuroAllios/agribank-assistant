@@ -120,12 +120,11 @@ async def _openrouter(client: httpx.AsyncClient, base: str, headers: dict, chat:
     return Detected("openrouter", True, models=models)
 
 
-def is_local(found: Detected, base: str) -> bool:
+def is_local(found: Detected | None, base: str) -> bool:
     """A model server on this PC (pick a model for the user) or a remote one (they choose)."""
-    return (
-        found.server in ("lmstudio", "ollama")
-        or re.search(r"//(127\.0\.0\.1|localhost|\[::1\])[:/]", base + "/") is not None
-    )
+    return (found is not None and found.server in ("lmstudio", "ollama")) or re.search(
+        r"//(127\.0\.0\.1|localhost|\[::1\])[:/]", base + "/"
+    ) is not None
 
 
 _cache: dict[tuple[str, str], tuple[float, Detected]] = {}
