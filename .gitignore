@@ -1,0 +1,29 @@
+# Sensitive benchmark / sample documents: never commit
+docs/*.pdf
+docs/*.doc
+docs/*.docx
+docs/*.xlsx
+docs/*.pptx
+docs/forms/
+bench/docs/
+bench/results/
+*:Zone.Identifier
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+
+# Local data / env
+data/
+.env
+.env.local
+frontend/out/
+backend/requirements.txt
+docling-addon/requirements.txt

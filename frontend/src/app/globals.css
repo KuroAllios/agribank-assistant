@@ -1,0 +1,238 @@
+@import "tailwindcss";
+
+@theme {
+  /* System fonts only: the deployment is air-gapped (no web font downloads). */
+  --font-sans:
+    "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-display:
+    "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system,
+    "Helvetica Neue", Arial, sans-serif;
+  /* Every entry covers Vietnamese (DejaVu Sans Mono, the usual Linux default, does not). */
+  --font-mono:
+    "Cascadia Code", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo,
+    "Liberation Mono", "Noto Sans Mono", monospace;
+
+  /* Brand: deep maroon. 600 is the action colour (white text 7.9:1). */
+  --color-brand-50: #fcf3f5;
+  --color-brand-100: #f8e3e8;
+  --color-brand-200: #f0c4cf;
+  --color-brand-300: #e29aac;
+  --color-brand-400: #cc6480;
+  --color-brand-500: #b03a5b;
+  --color-brand-600: #8f2541;
+  --color-brand-700: #761d36;
+  --color-brand-800: #5c172b;
+  --color-brand-900: #3f0f1e;
+  --color-brand-950: #260812;
+
+  /* Restrained gold accent for highlights (citations, focus of attention). */
+  --color-gold-100: #f7ecd3;
+  --color-gold-300: #e3c27c;
+  --color-gold-500: #c39a45;
+  --color-gold-700: #8a6a26;
+
+  /* Warm neutral surfaces. */
+  --color-canvas: #f7f5f3;
+  --color-surface: #ffffff;
+  --color-line: #e8e3df;
+  --color-line-strong: #d6cfc9;
+  --color-ink: #1f1a1c;
+  --color-ink-2: #4b4246;
+  --color-ink-3: #74696d;
+
+  --shadow-soft:
+    0 1px 2px rgb(38 8 18 / 0.04), 0 4px 16px -4px rgb(38 8 18 / 0.08);
+  --shadow-lift:
+    0 2px 4px rgb(38 8 18 / 0.05), 0 12px 32px -8px rgb(38 8 18 / 0.18);
+
+  --animate-fade-up: fade-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade-in: fade-in 200ms ease-out both;
+  --animate-caret: caret 1s steps(2, start) infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes caret {
+    to {
+      visibility: hidden;
+    }
+  }
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+
+  ::selection {
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Thin, quiet scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+.scroll-dark {
+  scrollbar-color: rgb(255 255 255 / 0.15) transparent;
+}
+
+@layer components {
+  /* Rendered Markdown (review preview, chat answers, sources) */
+  .md {
+    @apply text-[14.5px] leading-[1.7] text-ink-2;
+    overflow-wrap: anywhere;
+  }
+  .md > :first-child {
+    @apply mt-0;
+  }
+  .md > :last-child {
+    @apply mb-0;
+  }
+  .md h1 {
+    @apply mt-6 mb-2 font-display text-xl font-semibold tracking-tight text-ink;
+  }
+  .md h2 {
+    @apply mt-5 mb-2 font-display text-lg font-semibold tracking-tight text-ink;
+  }
+  .md h3 {
+    @apply mt-4 mb-1.5 text-[15px] font-semibold text-ink;
+  }
+  .md h4,
+  .md h5,
+  .md h6 {
+    @apply mt-3 mb-1 font-semibold text-ink;
+  }
+  .md p {
+    @apply my-2.5;
+  }
+  .md strong {
+    @apply font-semibold text-ink;
+  }
+  .md ul {
+    @apply my-2.5 list-disc pl-6 marker:text-brand-400;
+  }
+  .md ol {
+    @apply my-2.5 list-decimal pl-6 marker:font-semibold marker:text-brand-600;
+  }
+  .md li {
+    @apply my-1 pl-0.5;
+  }
+  .md hr {
+    @apply my-5 border-line;
+  }
+  .md :not(pre) > code {
+    @apply rounded-md border border-line bg-canvas px-1.5 py-px font-mono text-[12.5px] text-brand-800;
+  }
+  .md table {
+    @apply my-3 w-full border-collapse text-[13px];
+  }
+  .md th,
+  .md td {
+    @apply border border-line px-2.5 py-1.5 text-left align-top;
+  }
+  .md th {
+    @apply bg-canvas font-semibold text-ink;
+  }
+  .md img {
+    @apply my-2 max-w-full rounded-lg border border-line bg-white;
+  }
+  .md img.icon {
+    @apply my-0 inline-block h-5 w-auto rounded-none border-0 align-text-bottom;
+  }
+  .md blockquote {
+    @apply my-3 border-l-[3px] border-gold-300 bg-gold-100/40 py-1 pr-2 pl-3 text-ink-2;
+  }
+  .md a {
+    @apply font-medium text-brand-600 underline decoration-brand-200 underline-offset-2 hover:decoration-brand-500;
+  }
+
+  /* Code highlighting (highlight.js classes), tuned for the dark code surface. */
+  .hljs {
+    color: #e8e1e3;
+  }
+  .hljs-comment,
+  .hljs-quote {
+    color: #9a8f94;
+    font-style: italic;
+  }
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-built_in,
+  .hljs-type {
+    color: #f29bb2;
+  }
+  .hljs-string,
+  .hljs-attr-value,
+  .hljs-template-tag,
+  .hljs-regexp {
+    color: #b9dd9c;
+  }
+  .hljs-number,
+  .hljs-literal,
+  .hljs-symbol,
+  .hljs-bullet {
+    color: #f0c27b;
+  }
+  .hljs-title,
+  .hljs-section,
+  .hljs-title.function_ {
+    color: #8fc5ff;
+  }
+  .hljs-attr,
+  .hljs-attribute,
+  .hljs-variable,
+  .hljs-params,
+  .hljs-property {
+    color: #e9c8a6;
+  }
+  .hljs-meta,
+  .hljs-meta .hljs-keyword {
+    color: #c0a4ff;
+  }
+  .hljs-deletion {
+    color: #ff9b9b;
+  }
+  .hljs-addition {
+    color: #9fe0a8;
+  }
+}
