@@ -330,8 +330,8 @@ export function ChatView({ initial }: { initial: ConversationDetail | null }) {
             />
             {models?.external ? (
               <p className="mt-2 text-center text-[11.5px] text-amber-700">
-                Đang dùng mô hình bên ngoài: không hỏi về tài liệu mật hoặc dữ
-                liệu khách hàng.
+                Lưu ý: khi sử dụng mô hình bên ngoài, hạn chế gửi các dữ liệu
+                nhạy cảm lên internet theo Quy chế 3896.
               </p>
             ) : (
               <p className="mt-2 text-center text-[11.5px] text-ink-3">
@@ -370,8 +370,7 @@ function Welcome({ onPick }: { onPick: (prompt: string) => void }) {
           Bạn cần hỏi gì?
         </h1>
         <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-2">
-          Hỏi về quy trình, tài liệu hướng dẫn và hệ thống nội bộ. Câu trả lời
-          ghi rõ mục tài liệu được trích dẫn.
+          Quy trình, hướng dẫn sử dụng, hệ thống nội bộ.
         </p>
       </div>
       <div className="relative mt-8 grid animate-fade-up gap-3 [animation-delay:80ms] sm:grid-cols-2">

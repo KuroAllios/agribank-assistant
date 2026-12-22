@@ -5,7 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import auth
+from app import auth, overrides
 from app.api import assets, chat, collections, documents, forms, system
 from app.config import get_settings
 from app.db import init_db
@@ -19,7 +19,7 @@ async def lifespan(_app: FastAPI):
     settings.uploads_dir.mkdir(parents=True, exist_ok=True)
     if not settings.app_token:
         logging.getLogger("app").warning("APP_TOKEN not set: no access check (development only)")
-    system.apply_overrides()
+    overrides.apply()
     await init_db()
     yield
 

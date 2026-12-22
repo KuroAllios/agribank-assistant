@@ -47,10 +47,7 @@ async def convert(path: Path, filename: str, *, do_ocr: bool = False) -> dict:
     """Return the DoclingDocument JSON for one file."""
     s = get_settings()
     if not s.docling_url:
-        raise DoclingError(
-            "Chưa có bộ đọc tài liệu: cài Agribank Docling trên máy này, "
-            "hoặc nhập địa chỉ máy chạy Docling trong Cài đặt."
-        )
+        raise DoclingError("Chưa cài Agribank Docling.")
     base = s.docling_url.rstrip("/")
     headers = {"X-Api-Key": s.docling_api_key} if s.docling_api_key else {}
     deadline = time.monotonic() + s.docling_timeout_s

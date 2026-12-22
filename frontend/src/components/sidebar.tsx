@@ -31,8 +31,8 @@ const SERVER_NAMES: Record<string, string> = {
   lmstudio: "LM Studio",
   ollama: "Ollama",
   openrouter: "OpenRouter",
-  openai: "Máy chủ OpenAI-compatible",
-  chatgpt: "Tài khoản ChatGPT",
+  openai: "OpenAI-compatible",
+  chatgpt: "ChatGPT",
 };
 
 const NAV = [
@@ -200,8 +200,8 @@ export function Sidebar() {
             {!status
               ? "Đang kiểm tra…"
               : !status.server.reachable
-                ? "Chưa kết nối máy chủ mô hình"
-                : status.chat_model || "Chưa có mô hình hỏi đáp"}
+                ? "Chưa kết nối"
+                : status.chat_model || "Chưa chọn mô hình"}
           </span>
           <span className="block truncate text-[11px] text-white/40">
             {status?.server.reachable

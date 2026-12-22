@@ -6,7 +6,15 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.config import get_settings
 from app.models import Base
 
-engine = create_async_engine(get_settings().database_url, pool_size=10, max_overflow=10)
+# No client-side prepared statement cache: changing the embedding model resizes the vector
+# columns (ALTER TABLE), and pooled connections, here and in the worker, would otherwise fail
+# once each with "cached statement plan is invalid". The cost is negligible at this scale.
+engine = create_async_engine(
+    get_settings().database_url,
+    pool_size=10,
+    max_overflow=10,
+    connect_args={"prepared_statement_cache_size": 0},
+)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 EMBEDDING_INDEX_DDL = (

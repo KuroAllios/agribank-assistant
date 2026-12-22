@@ -64,6 +64,32 @@ async def embed(texts: list[str], *, query: bool = False) -> list[list[float]]:
     return vectors
 
 
+# Thinking models (Qwen3.5 and the like) reason before answering: slow on a branch PC, and with
+# a token limit the reasoning can use it all and leave no answer. reasoning_effort "none" turns it
+# off where the server supports it (LM Studio does); servers that reject the parameter get the
+# request again without it, and are remembered.
+_NO_REASONING = {"reasoning_effort": "none"}
+_rejects_reasoning: set[tuple[str, str]] = set()
+
+
+async def _create(client: AsyncOpenAI, **kw):
+    key = (str(client.base_url), kw["model"])
+    if key not in _rejects_reasoning:
+        try:
+            return await client.chat.completions.create(**kw, extra_body=_NO_REASONING)
+        except BadRequestError:
+            _rejects_reasoning.add(key)
+    return await client.chat.completions.create(**kw)
+
+
+def _choice(resp):
+    """The first choice; some servers answer errors with 200 and no choices."""
+    if not getattr(resp, "choices", None):
+        err = (getattr(resp, "model_extra", None) or {}).get("error")
+        raise RuntimeError(f"Máy chủ mô hình không trả lời: {err or 'phản hồi rỗng'}")
+    return resp.choices[0]
+
+
 async def chat_stream(
     messages: list[dict],
     *,
@@ -76,12 +102,8 @@ async def chat_stream(
         async for t in codex.stream(messages, model):
             yield t
         return
-    client = async_client()
-    stream = await client.chat.completions.create(
-        model=model,
-        messages=messages,
-        temperature=temperature,
-        stream=True,
+    stream = await _create(
+        async_client(), model=model, messages=messages, temperature=temperature, stream=True
     )
     async for event in stream:
         if event.choices and event.choices[0].delta and event.choices[0].delta.content:
@@ -107,15 +129,10 @@ async def chat_json(
         }
         return await asyncio.wait_for(codex.complete([*messages, hint], model), timeout)
     client = async_client()
-    kw = dict(
-        model=model,
-        messages=messages,
-        temperature=0,
-        max_tokens=max_tokens,
-        timeout=timeout,
-    )
+    kw = dict(model=model, messages=messages, temperature=0, max_tokens=max_tokens, timeout=timeout)
     try:
-        resp = await client.chat.completions.create(
+        resp = await _create(
+            client,
             **kw,
             response_format={
                 "type": "json_schema",
@@ -123,8 +140,8 @@ async def chat_json(
             },
         )
     except BadRequestError:
-        resp = await client.chat.completions.create(**kw)
-    return resp.choices[0].message.content or ""
+        resp = await _create(client, **kw)
+    return _choice(resp).message.content or ""
 
 
 async def rerank(query: str, documents: list[str]) -> list[float] | None:

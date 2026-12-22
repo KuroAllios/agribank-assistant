@@ -27,10 +27,7 @@ async function errorMessage(res: Response): Promise<string> {
 
 /** No session cookie: the window was not opened by the desktop app (or the app restarted). */
 export function redirectToLogin(): never {
-  throw new ApiError(
-    401,
-    "Phiên làm việc đã hết. Đóng cửa sổ này và mở lại ứng dụng từ biểu tượng trên máy.",
-  );
+  throw new ApiError(401, "Phiên làm việc đã hết. Mở lại ứng dụng.");
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {

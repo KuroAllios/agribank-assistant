@@ -98,10 +98,10 @@ async def _openrouter(client: httpx.AsyncClient, base: str, headers: dict, chat:
     """OpenRouter lists chat models at /models and embedding models at /embeddings/models.
     Both lists are public, so the key is checked on its own (/key)."""
     if not headers:
-        return Detected("openrouter", False, error="OpenRouter cần khóa API.")
+        return Detected("openrouter", False, error="Thiếu khóa API OpenRouter.")
     key_check = await client.get(f"{base}/key", headers=headers)
     if key_check.status_code in (401, 403):
-        return Detected("openrouter", False, error="OpenRouter: khóa API sai hoặc đã bị thu hồi.")
+        return Detected("openrouter", False, error="Khóa API OpenRouter không hợp lệ.")
     models = [
         Model(
             id=m["id"],
@@ -150,7 +150,7 @@ async def probe(base: str, key: str, fresh: bool = False) -> Detected:
                 found = await _openai(client, base, key)
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
-        why = "khóa API sai hoặc thiếu" if code in (401, 403) else f"HTTP {code}"
+        why = "khóa API không hợp lệ" if code in (401, 403) else f"HTTP {code}"
         found = Detected("none", False, error=f"{base}: {why}")
     except httpx.HTTPError as exc:
         found = Detected("none", False, error=f"Không kết nối được {base}: {type(exc).__name__}")
@@ -197,9 +197,7 @@ def embedding_server() -> tuple[str, str]:
 async def detect_embedding(fresh: bool = False) -> Detected:
     s = get_settings()
     if s.chat_provider == "chatgpt" and not s.embedding_base_url:
-        return Detected(
-            "none", False, error="ChatGPT không có embedding: chọn máy chủ embedding riêng."
-        )
+        return Detected("none", False, error="Chưa chọn máy chủ embedding.")
     return await probe(*embedding_server(), fresh)
 
 
@@ -213,9 +211,9 @@ async def chat_model() -> str:
     if found.server == "chatgpt" and models:
         return models[0].id
     if not models:
-        raise RuntimeError(found.error or "Máy chủ mô hình chưa có mô hình hỏi đáp.")
+        raise RuntimeError(found.error or "Máy chủ chưa có mô hình hỏi đáp.")
     if not is_local(found, s.llm_base_url):
-        raise RuntimeError("Chọn mô hình hỏi đáp trong Cài đặt.")
+        raise RuntimeError("Chưa chọn mô hình hỏi đáp.")
     return models[0].id
 
 
@@ -226,10 +224,7 @@ async def embedding_model() -> str:
     found = await detect_embedding()
     models = found.of("embedding")
     if not models:
-        raise RuntimeError(
-            found.error
-            or "Máy chủ chưa có mô hình embedding (VD: Qwen3-Embedding-0.6B trong LM Studio)."
-        )
+        raise RuntimeError(found.error or "Máy chủ chưa có mô hình embedding.")
     if not is_local(found, embedding_server()[0]):
-        raise RuntimeError("Chọn mô hình embedding trong Cài đặt.")
+        raise RuntimeError("Chưa chọn mô hình embedding.")
     return models[0].id

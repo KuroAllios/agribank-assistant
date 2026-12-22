@@ -87,10 +87,7 @@ async def ensure(session: AsyncSession, model: str, dim: int) -> None:
     if stored_model() == model and stored_dim() == dim:
         return
     if stored_model() and await _indexed(session):
-        raise EmbeddingMismatch(
-            f"Chỉ mục được tạo bằng mô hình embedding “{stored_model()}”, hiện đang dùng "
-            f"“{model}”. Vào Cài đặt → Lập chỉ mục lại."
-        )
+        raise EmbeddingMismatch("Đã đổi mô hình embedding, cần lập chỉ mục lại trong Cài đặt.")
     if await _column_dim(session) != dim:
         log.info("embedding columns resized to %d (%s)", dim, model)
         await _resize(session, dim)

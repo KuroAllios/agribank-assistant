@@ -69,7 +69,7 @@ def login(request: Request, token: str) -> RedirectResponse:
     """The shell's first page: swap the launch token for the session cookie."""
     expected = get_settings().app_token
     if not expected or not hmac.compare_digest(token, expected):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Mở ứng dụng từ biểu tượng trên máy.")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Mở lại ứng dụng.")
     resp = RedirectResponse("/", status_code=303)
     resp.set_cookie(COOKIE, token, httponly=True, samesite="strict", path="/")
     return resp
@@ -79,7 +79,7 @@ async def get_principal(
     request: Request, session: AsyncSession = Depends(get_session)
 ) -> Principal:
     if not host_ok(request) or not token_ok(request):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Mở ứng dụng từ biểu tượng trên máy.")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Mở lại ứng dụng.")
     stmt = insert(User).values(id=LOCAL.sub, email=None, name=LOCAL.name)
     stmt = stmt.on_conflict_do_update(
         index_elements=[User.id], set_={"name": LOCAL.name, "last_seen_at": func.now()}

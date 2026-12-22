@@ -324,6 +324,16 @@ export function MarkdownView({
                   onClick={() => onCite(cite)}
                 />
               );
+            // The app's own links (form downloads) open in place: a download, not a new window.
+            if (href?.startsWith("/"))
+              return (
+                <a
+                  href={href}
+                  download={href.includes("/download") || undefined}
+                >
+                  {children as ReactNode}
+                </a>
+              );
             return (
               <a href={href} target="_blank" rel="noreferrer">
                 {children as ReactNode}

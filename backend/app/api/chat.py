@@ -77,9 +77,7 @@ async def models(_: Principal = Depends(get_principal)):
         "external": external,
         "models": [m.id for m in chat],
         "descriptions": {
-            m.id: "Đang tải sẵn"
-            if m.loaded
-            else ("Chưa tải (tải khi dùng)" if m.loaded is False else "")
+            m.id: "Đang tải sẵn" if m.loaded else ("Chưa tải" if m.loaded is False else "")
             for m in chat
         },
     }
@@ -260,6 +258,11 @@ async def _stream(
                 if text:
                     answer.append(text)
                     yield _sse("delta", {"t": text})
+            if not answer:
+                yield _sse(
+                    "error",
+                    {"detail": "Mô hình không trả lời. Thử lại, hoặc chọn mô hình khác."},
+                )
         except Exception as exc:  # noqa: BLE001 - reported to the client, partial answer kept
             log.exception("chat failed")
             yield _sse("error", {"detail": f"{type(exc).__name__}: {exc}"})

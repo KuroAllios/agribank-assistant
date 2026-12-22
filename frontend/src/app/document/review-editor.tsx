@@ -491,10 +491,7 @@ function Chunks({ documentId, draft }: { documentId: string; draft: string }) {
   if (!chunks) return <p className="text-sm text-ink-3">Đang chia đoạn…</p>;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-ink-3">
-        {chunks.length} đoạn sẽ được lập chỉ mục. Mỗi bước nên nằm cùng ảnh minh
-        họa của nó.
-      </p>
+      <p className="text-xs text-ink-3">{chunks.length} đoạn</p>
       {chunks.map((c, i) => {
         const meta = c.meta as { page_start?: number; page_end?: number };
         return (

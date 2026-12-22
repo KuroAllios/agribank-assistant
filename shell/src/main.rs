@@ -19,7 +19,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use rand::distr::{Alphanumeric, SampleString};
-use tauri::{Manager, RunEvent, Url};
+use tauri::webview::{DownloadEvent, NewWindowResponse};
+use tauri::{Manager, RunEvent, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 struct Services {
@@ -193,6 +194,7 @@ fn start(runtime: &Path, data: &Path, addon: &Path) -> Result<(Services, String)
             .env("DATA_DIR", data.join("files"))
             .env("APP_TOKEN", &token)
             .env("STATIC_DIR", runtime.join("web"))
+            .env("APP_VERSION", env!("CARGO_PKG_VERSION"))
             .env("DOCLING_URL", &docling_url)
             .env("PYTHONUTF8", "1")
             .env("PYTHONDONTWRITEBYTECODE", "1")
@@ -241,6 +243,88 @@ fn start(runtime: &Path, data: &Path, addon: &Path) -> Result<(Services, String)
     Err("Máy chủ ứng dụng không khởi động được trong 3 phút. Xem logs/api.log.".into())
 }
 
+/// The app window. Downloads (forms, assets) are saved to the user's Downloads folder and shown
+/// in Explorer; links that would open a new window load here if they are the app's own (a
+/// download), else open in the default browser.
+fn main_window(app: &tauri::App) -> tauri::Result<()> {
+    let nav = app.handle().clone();
+    let downloads = app.path().download_dir().ok();
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        .title("Agribank Assistant")
+        .inner_size(1366.0, 860.0)
+        .min_inner_size(1024.0, 640.0)
+        .center()
+        .on_new_window(move |url, _| {
+            if is_app_url(&url) {
+                if let Some(w) = nav.get_webview_window("main") {
+                    let _ = w.navigate(url);
+                }
+            } else if matches!(url.scheme(), "http" | "https") {
+                open_in_browser(url.as_str());
+            }
+            NewWindowResponse::Deny
+        })
+        .on_download(move |_, event| {
+            match event {
+                DownloadEvent::Requested { destination, .. } => {
+                    if let Some(dir) = &downloads {
+                        let name = destination
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| "tai-ve".into());
+                        *destination = unique_path(dir, &name);
+                    }
+                }
+                DownloadEvent::Finished { path: Some(path), success: true, .. } => {
+                    reveal(&path);
+                }
+                _ => {}
+            }
+            true
+        })
+        .build()?;
+    Ok(())
+}
+
+fn is_app_url(url: &Url) -> bool {
+    matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "tauri.localhost"))
+}
+
+/// "Mẫu 17.docx", then "Mẫu 17 (1).docx", ... in `dir`.
+fn unique_path(dir: &Path, name: &str) -> PathBuf {
+    let first = dir.join(name);
+    if !first.exists() {
+        return first;
+    }
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((s, e)) => (s.to_string(), format!(".{e}")),
+        None => (name.to_string(), String::new()),
+    };
+    (1..)
+        .map(|i| dir.join(format!("{stem} ({i}){ext}")))
+        .find(|p| !p.exists())
+        .unwrap_or(first)
+}
+
+#[cfg(windows)]
+fn reveal(path: &Path) {
+    use std::os::windows::process::CommandExt;
+    let _ = Command::new("explorer")
+        .raw_arg(format!("/select,\"{}\"", path.display()))
+        .spawn();
+}
+
+#[cfg(windows)]
+fn open_in_browser(url: &str) {
+    let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
+}
+
+#[cfg(not(windows))]
+fn reveal(_: &Path) {}
+
+#[cfg(not(windows))]
+fn open_in_browser(_: &str) {}
+
 fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -253,6 +337,7 @@ fn main() {
         .manage(State::default())
         .setup(|app| {
             let handle = app.handle().clone();
+            main_window(app)?;
             // dunce: plain C:\... paths; initdb cannot handle the \\?\ form resource_dir gives.
             let install = dunce::simplified(&app.path().resource_dir()?).to_path_buf();
             let runtime = install.join("runtime");

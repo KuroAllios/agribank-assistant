@@ -98,7 +98,7 @@ _refresh_lock = asyncio.Lock()
 async def _access() -> tuple[str, str]:
     cred = _load()
     if not cred:
-        raise CodexError("Chưa đăng nhập tài khoản ChatGPT (Cài đặt → Hỏi đáp).")
+        raise CodexError("Chưa đăng nhập ChatGPT.")
     if time.time() < cred["expires"] - EXPIRY_BUFFER_S:
         return cred["access"], cred["account_id"]
     async with _refresh_lock:
@@ -116,7 +116,7 @@ async def _access() -> tuple[str, str]:
             )
         if resp.status_code >= 400:
             raise CodexError(
-                f"Phiên ChatGPT đã hết hạn: đăng nhập lại trong Cài đặt. (HTTP {resp.status_code})"
+                f"Phiên ChatGPT đã hết hạn, cần đăng nhập lại (HTTP {resp.status_code})."
             )
         cred = _credentials(resp.json(), cred)
         _save(cred)
@@ -144,12 +144,12 @@ async def start_login() -> dict:
     async with httpx.AsyncClient(timeout=30) as client:
         resp = await client.post(DEVICE_USERCODE_URL, json={"client_id": CLIENT_ID})
     if resp.status_code >= 400:
-        raise CodexError(f"Không bắt đầu được đăng nhập ChatGPT (HTTP {resp.status_code}).")
+        raise CodexError(f"Không đăng nhập được ChatGPT (HTTP {resp.status_code}).")
     body = resp.json()
     device_auth_id = body.get("device_auth_id", "")
     user_code = body.get("user_code") or body.get("usercode") or ""
     if not device_auth_id or not user_code:
-        raise CodexError("OpenAI trả về dữ liệu đăng nhập không hợp lệ.")
+        raise CodexError("Không đăng nhập được ChatGPT.")
     _login.clear()
     _login.update(
         state="waiting",
@@ -200,7 +200,7 @@ async def _poll(device_auth_id: str, user_code: str, interval: float) -> None:
                 _login.update(state="signed_in")
                 return
         if _login.get("user_code") == user_code:
-            _login.update(state="error", error="Hết thời gian chờ: bắt đầu đăng nhập lại.")
+            _login.update(state="error", error="Hết thời gian chờ, thử lại.")
     except (httpx.HTTPError, ValueError, KeyError) as exc:
         log.warning("ChatGPT sign-in failed: %s", exc)
         _login.update(state="error", error=f"Đăng nhập thất bại: {type(exc).__name__}")
@@ -219,7 +219,7 @@ async def models() -> list[dict]:
             params={"client_version": CLIENT_VERSION},
         )
     if resp.status_code >= 400:
-        raise CodexError(f"Không lấy được danh sách mô hình ChatGPT (HTTP {resp.status_code}).")
+        raise CodexError(f"Không tải được danh sách mô hình ChatGPT (HTTP {resp.status_code}).")
     out, seen = [], set()
     for m in resp.json().get("models", []):
         slug = (m.get("slug") or "").strip()
@@ -269,7 +269,7 @@ async def stream(messages: list[dict], model: str) -> AsyncIterator[str]:
         ) as resp:
             if resp.status_code >= 400:
                 body = (await resp.aread()).decode(errors="replace")[:300]
-                raise CodexError(f"ChatGPT từ chối yêu cầu (HTTP {resp.status_code}): {body}")
+                raise CodexError(f"ChatGPT lỗi (HTTP {resp.status_code}): {body}")
             async for line in resp.aiter_lines():
                 if not line.startswith("data: "):
                     continue
@@ -285,7 +285,7 @@ async def stream(messages: list[dict], model: str) -> AsyncIterator[str]:
                     yield event.get("delta", "")
                 elif kind in ("response.failed", "error"):
                     err = (event.get("response") or {}).get("error") or event.get("error") or {}
-                    raise CodexError(f"ChatGPT báo lỗi: {err.get('message') or kind}")
+                    raise CodexError(f"ChatGPT lỗi: {err.get('message') or kind}")
 
 
 async def complete(messages: list[dict], model: str) -> str:

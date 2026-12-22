@@ -1,11 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { Copy, ExternalLink, RefreshCw, ShieldAlert } from "lucide-react";
+import {
+  Copy,
+  Download,
+  ExternalLink,
+  RefreshCw,
+  ShieldAlert,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Field, TextInput } from "@/components/form";
 import { Button, ErrorNote, PageHeader } from "@/components/ui";
-import { api, json } from "@/lib/api";
+import { API, api, json } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 type Model = {
@@ -80,6 +86,9 @@ const PRESETS = [
   ["OpenRouter", "https://openrouter.ai/api/v1"],
   ["OpenAI", "https://api.openai.com/v1"],
 ] as const;
+
+const EXTERNAL_NOTE =
+  "Lưu ý: khi sử dụng mô hình bên ngoài, hạn chế gửi các dữ liệu nhạy cảm lên internet theo Quy chế 3896.";
 
 const isLocal = (url: string) =>
   /\/\/(127\.0\.0\.1|localhost|\[::1\])[:/]/.test(url + "/");
@@ -259,17 +268,11 @@ export function SettingsView() {
           )}
 
           {data && cfg && (
-            <Card title="Embedding (tìm kiếm tài liệu)">
-              <p className="-mt-1 mb-3 text-[12.5px] text-ink-3">
-                Luôn cần một máy chủ embedding: trên máy này (LM Studio, Ollama)
-                hoặc OpenRouter.
-                {cfg.chat_provider === "chatgpt" &&
-                  " ChatGPT không cung cấp embedding."}
-              </p>
+            <Card title="Embedding">
               <StatusLine server={data.embedding_server} kind="embedding" />
               {!isLocal(cfg.embedding_base_url || cfg.llm_base_url) &&
                 (cfg.embedding_base_url || cfg.chat_provider === "server") && (
-                  <ExternalNote embedding />
+                  <ExternalNote />
                 )}
               <form onSubmit={save} className="flex flex-col gap-4">
                 {cfg.chat_provider === "server" && (
@@ -289,7 +292,7 @@ export function SettingsView() {
                       }
                       className="h-4 w-4 accent-brand-600"
                     />
-                    Dùng chung máy chủ hỏi đáp
+                    Dùng máy chủ hỏi đáp
                   </label>
                 )}
                 {(separateEmbed || cfg.chat_provider === "chatgpt") && (
@@ -377,13 +380,12 @@ export function SettingsView() {
             <Card title="Chỉ mục tìm kiếm">
               <p className="text-[13px] text-ink-2">
                 {data.index.index_model
-                  ? `Lập bằng ${data.index.index_model} (${data.index.index_dim} chiều).`
-                  : "Chưa có tài liệu nào được lập chỉ mục."}
+                  ? `${data.index.index_model} · ${data.index.index_dim} chiều`
+                  : "Chưa có tài liệu."}
               </p>
               {data.index.reindex_needed && !data.reindex.running && (
                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900">
-                  Mô hình embedding đã đổi sang {data.index.current_model}: tìm
-                  kiếm tạm dừng cho tới khi lập chỉ mục lại.
+                  Đã đổi mô hình embedding, cần lập chỉ mục lại.
                 </div>
               )}
               {(data.index.reindex_needed || data.reindex.running) && (
@@ -413,27 +415,23 @@ export function SettingsView() {
                 <div className="min-w-0 flex-1 text-[13px]">
                   {!data.parsing.docling_error ? (
                     <span className="text-ink">
-                      Agribank Docling đang chạy
                       {/127\.0\.0\.1|localhost/.test(data.parsing.docling_url)
-                        ? " trên máy này"
-                        : ` tại ${data.parsing.docling_url}`}
-                      . OCR bản scan:{" "}
+                        ? "Đang chạy trên máy này"
+                        : `Đang chạy tại ${data.parsing.docling_url}`}
+                      {" · OCR: "}
                       {data.parsing.ocr === "docling"
-                        ? "Docling (chậm hơn)"
+                        ? "Docling"
                         : `dots.ocr (${data.parsing.ocr})`}
-                      .
                     </span>
                   ) : (
                     <>
                       <span className="text-ink">
                         {data.parsing.docling_error === "Chưa cài"
-                          ? "Chưa cài Agribank Docling: chưa đọc được PDF, Word, Excel."
+                          ? "Chưa cài Agribank Docling"
                           : data.parsing.docling_error}
                       </span>
                       <p className="mt-1 text-ink-3">
-                        Cài bộ cài Agribank Docling trên máy này rồi mở lại ứng
-                        dụng, hoặc nhập địa chỉ một máy trong chi nhánh đã chạy
-                        Docling.
+                        Cài Agribank Docling hoặc nhập địa chỉ máy chủ Docling.
                       </p>
                     </>
                   )}
@@ -441,10 +439,10 @@ export function SettingsView() {
               </div>
               <form onSubmit={save} className="flex flex-col gap-4">
                 <div className="grid grid-cols-[1fr_200px] gap-3">
-                  <Field label="Địa chỉ máy chạy Docling" htmlFor="s-docling">
+                  <Field label="Địa chỉ Docling" htmlFor="s-docling">
                     <TextInput
                       id="s-docling"
-                      placeholder="Để trống: dùng Docling trên máy này"
+                      placeholder="Để trống nếu cài trên máy này"
                       value={cfg.docling_url}
                       onChange={set("docling_url")}
                     />
@@ -471,6 +469,23 @@ export function SettingsView() {
               </form>
             </Card>
           )}
+
+          <Card title="Nhật ký">
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-[13px] text-ink-3">
+                Khi gặp lỗi, tải nhật ký và gửi cho người hỗ trợ. Khóa API và
+                mật khẩu đã được xóa khỏi tệp.
+              </p>
+              <a
+                href={`${API}/system/logs`}
+                download
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-[13px] font-medium text-ink transition hover:border-brand-300 hover:text-brand-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Tải nhật ký
+              </a>
+            </div>
+          </Card>
         </div>
       </div>
     </div>
@@ -499,16 +514,11 @@ function Card({
   );
 }
 
-function ExternalNote({ embedding }: { embedding?: boolean }) {
+function ExternalNote() {
   return (
     <div className="mb-4 flex gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-amber-900">
       <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>
-        Mô hình bên ngoài:{" "}
-        {embedding ? "nội dung tài liệu" : "câu hỏi và đoạn tài liệu liên quan"}{" "}
-        được gửi ra ngoài ngân hàng. Không tải lên, không hỏi về tài liệu mật
-        hoặc dữ liệu khách hàng, theo quy định bảo mật.
-      </span>
+      <span>{EXTERNAL_NOTE}</span>
     </div>
   );
 }
@@ -612,8 +622,7 @@ function ChatGPTPanel({
     return (
       <div className="flex items-center gap-3 rounded-xl bg-canvas px-4 py-3 text-[13px]">
         <span className="min-w-0 flex-1">
-          Đã đăng nhập ChatGPT{state.email ? `: ${state.email}` : ""}. Dùng cho
-          câu trả lời; tài liệu vẫn tìm bằng embedding bên dưới.
+          Đã đăng nhập{state.email ? `: ${state.email}` : ""}
         </span>
         <Button variant="ghost" onClick={onLogout}>
           Đăng xuất
@@ -624,7 +633,7 @@ function ChatGPTPanel({
     return (
       <div className="rounded-xl bg-canvas px-4 py-3 text-[13px]">
         <p>
-          Trình duyệt đã mở trang đăng nhập OpenAI. Nếu chưa, mở{" "}
+          Mở{" "}
           <a
             href={state.verification_url}
             target="_blank"
@@ -634,7 +643,7 @@ function ChatGPTPanel({
             {state.verification_url}
             <ExternalLink className="h-3 w-3" />
           </a>{" "}
-          rồi nhập mã:
+          và nhập mã:
         </p>
         <div className="mt-2 flex items-center gap-2">
           <code className="rounded-lg bg-surface px-3 py-1.5 font-mono text-[18px] tracking-widest ring-1 ring-line">
@@ -647,16 +656,12 @@ function ChatGPTPanel({
           >
             <Copy className="h-4 w-4" />
           </Button>
-          <span className="text-ink-3">Đang chờ xác nhận…</span>
+          <span className="text-ink-3">Đang chờ…</span>
         </div>
       </div>
     );
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-ink-2">
-        Dùng gói ChatGPT (Plus, Pro, Business) của bạn để trả lời. Câu hỏi và
-        đoạn tài liệu liên quan sẽ được gửi tới OpenAI.
-      </p>
       <div>
         <Button type="button" variant="primary" onClick={onLogin}>
           Đăng nhập ChatGPT
@@ -694,13 +699,13 @@ function ModelSelect({
   ) => void;
 }) {
   const ids = models.map((m) => m.id);
-  if (ids.length > 40)
+  if (ids.length > 100)
     return (
       <>
         <TextInput
           id={id}
           list={`${id}-list`}
-          placeholder={`Gõ để tìm trong ${ids.length} mô hình`}
+          placeholder={`Tìm trong ${ids.length} mô hình`}
           value={value}
           onChange={onChange}
         />
@@ -724,7 +729,7 @@ function ModelSelect({
           : "— Chọn mô hình —"}
       </option>
       {value && !ids.includes(value) && (
-        <option value={value}>{value} (không thấy trên máy chủ)</option>
+        <option value={value}>{value} (không có trên máy chủ)</option>
       )}
       {ids.map((m) => (
         <option key={m} value={m}>

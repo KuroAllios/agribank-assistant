@@ -5,7 +5,7 @@ import logging
 import signal
 import uuid
 
-from app import jobs
+from app import jobs, overrides
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.ingest.jobs import HANDLERS
@@ -16,6 +16,7 @@ POLL_SECONDS = 2.0
 
 
 async def run_once() -> bool:
+    overrides.apply()  # settings may have changed in the app since the last job
     async with SessionLocal() as session:
         job = await jobs.claim(session)
         if job is None:
